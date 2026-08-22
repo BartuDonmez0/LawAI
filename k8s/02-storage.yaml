@@ -1,0 +1,22 @@
+# Küçük bir home-lab kümesinde varsayılan StorageClass'ı kullanır. Farklıysa storageClassName ekleyin.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lawai-data
+  namespace: lawai
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lawai-docs
+  namespace: lawai
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 5Gi

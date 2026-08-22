@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: lawai-config
+  namespace: lawai
+data:
+  LAWAI_MOCK_LLM: "1"       # Gerçek modelle çalıştırmak için "0" yapın
+  LAWAI_BRAIN: "1"
+  LAWAI_BRAIN_LIVE: "0"
+  LAWAI_MODEL: "qwen2.5-7b-instruct"
+  HOST: "0.0.0.0"
+  PORT: "3000"
+---
+# JWT_SECRET vermezseniz LawAI kendi üretip data/jwt-secret.key'e yazar — ama Deployment
+# birden fazla replica'ya ölçeklenirse (bu proje tek-instance varsayımıyla yazıldığından
+# önerilmez) her pod farklı bir secret üretir ve oturumlar tutarsız olur. Tek replica'da
+# sorun yok; yine de burada sabitlemek isterseniz:
+#   kubectl create secret generic lawai-secret -n lawai --from-literal=JWT_SECRET=$(openssl rand -hex 32)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: lawai-secret
+  namespace: lawai
+type: Opaque
+stringData:
+  JWT_SECRET: "CHANGE_ME_openssl_rand_hex_32"

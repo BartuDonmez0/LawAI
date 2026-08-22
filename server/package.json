@@ -1,0 +1,33 @@
+{
+  "name": "lawai-server",
+  "version": "0.1.0",
+  "description": "LawAI — Türk hukuku RAG sunucusu",
+  "type": "module",
+  "scripts": {
+    "ingest": "node src/ingest.js",
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node src/auth/seedAdmin.js",
+    "fetch": "node src/fetch.js",
+    "fetch:quick": "node src/fetch.js --quick",
+    "fetch:evrak": "node src/fetch-evrak.js",
+    "update:evrak": "node src/fetch-evrak.js && node src/ingest.js",
+    "fetch:karar": "node src/fetch-karar.js",
+    "update:karar": "node src/fetch-karar.js && node src/ingest.js",
+    "update": "node src/fetch.js && node src/ingest.js",
+    "update:quick": "node src/fetch.js --quick",
+    "test": "set NODE_ENV=test&& node --test test/chunker.test.js test/htmlToText.test.js test/uyap.test.js test/workspace.test.js test/export.test.js test/brain.test.js test/intent.test.js test/evrak.test.js test/karar.test.js test/documents.test.js test/perf.test.js test/security.test.js test/scenarios-e2e.test.js test/ingestLib.test.js test/brain-casual.test.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "express": "^4.21.0",
+    "foundry-local-sdk": "^0.9.0",
+    "jose": "^5.9.6",
+    "pdf-parse": "^1.1.4",
+    "pdfkit": "^0.16.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

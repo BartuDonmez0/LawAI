@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+
+<html lang="tr">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>LawAI — Hukuk Asistanı</title>
+
+  <link rel="stylesheet" href="/styles.css">
+
+  <style>
+
+    .main { display: grid; grid-template-columns: 1fr 340px; gap: var(--sp-5); padding: var(--sp-5) var(--sp-6) var(--sp-6); min-height: 0; overflow: hidden; height: 100%; }
+
+    .chat-wrap { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--sp-3); min-height: 0; height: 100%; overflow: hidden; }
+
+    .chat-header { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); flex-wrap: wrap; flex-shrink: 0; }
+
+    .chat-header h2 { font-size: 1.02rem; color: var(--text); font-weight: 600; letter-spacing: -0.01em; }
+
+    .stats-row { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
+
+    .stat-pill { font-size: 0.7rem; padding: 4px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--white); color: var(--muted); font-weight: 500; }
+
+    .messages {
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: var(--sp-5) var(--sp-2);
+      min-height: 0;
+      max-height: 100%;
+      overscroll-behavior: contain;
+    }
+
+    .welcome { text-align: center; padding: var(--sp-8) var(--sp-4); color: var(--muted); }
+
+    .welcome h3 { color: var(--text); margin: 0 0 var(--sp-2); font-size: 1.15rem; font-weight: 600; }
+    .welcome p { max-width: 480px; margin: 0 auto; font-size: 0.92rem; }
+
+    .quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-5); text-align: left; }
+
+    .quick-card { padding: var(--sp-3) var(--sp-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--white); cursor: pointer; font-size: 0.82rem; box-shadow: var(--shadow-sm); transition: box-shadow .12s ease, border-color .12s ease, transform .08s ease; }
+
+    .quick-card:hover { border-color: var(--orange-100); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+
+    .quick-card strong { display: block; color: var(--text); margin-bottom: var(--sp-1); font-size: 0.86rem; }
+
+    .msg { max-width: 88%; margin-bottom: var(--sp-4); padding: var(--sp-4); border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--white); box-shadow: var(--shadow-sm); }
+
+    .msg.user { margin-left: auto; max-width: 72%; border-color: var(--orange-100); background: var(--orange-50); white-space: pre-wrap; border-bottom-right-radius: var(--radius-sm); font-size: 0.94rem; }
+
+    .msg.bot { max-width: 92%; border-top: 3px solid var(--orange); border-radius: var(--radius-md); border-bottom-left-radius: var(--radius-sm); padding: var(--sp-5); }
+
+    .analysis-tag { font-size: 0.74rem; color: var(--muted); margin: 0 0 var(--sp-2) 2px; display: flex; align-items: center; gap: 5px; }
+
+    .draft-editor {
+      width: 100%; min-height: 320px; max-height: 60vh; resize: vertical;
+      font-family: var(--font-serif); font-size: 0.93rem; line-height: 1.7;
+      padding: var(--sp-5) var(--sp-5); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+      box-sizing: border-box; background: #fffefc; color: var(--text);
+      box-shadow: inset 0 1px 3px rgba(28,25,23,0.03);
+    }
+    .draft-editor:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.1); }
+
+    .draft-badge { font-size: 0.7rem; padding: 3px 10px; border-radius: 999px; background: var(--orange-50); color: var(--orange-dark); border: 1px solid var(--orange-100); margin-bottom: var(--sp-3); display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+
+    .src-badge { font-size: 0.64rem; padding: 1px 7px; border-radius: 999px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+    .badge-mevzuat { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+    .badge-evrak { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+    .badge-karar { background: #fdf4ff; color: #a21caf; border: 1px solid #f5d0fe; }
+
+    .msg-actions { margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--border); display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; }
+
+    .msg-actions .btn-group { display: inline-flex; gap: var(--sp-2); align-items: center; }
+    .msg-actions .divider { width: 1px; align-self: stretch; background: var(--border); margin: 0 2px; }
+
+    .msg-actions button { font-size: 0.78rem; padding: 6px 12px; }
+
+    .fb-btn { min-width: 34px; padding: 4px 9px !important; }
+
+    .fb-btn.active-up { background: #dcfce7; border-color: #86efac; color: #166534; }
+
+    .fb-btn.active-down { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+
+    .composer { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-3); align-items: end; flex-shrink: 0; }
+    .composer textarea { box-shadow: var(--shadow-sm); }
+    .composer .btn { align-self: stretch; padding-left: var(--sp-5); padding-right: var(--sp-5); }
+
+    .sidebar { display: flex; flex-direction: column; gap: 0; min-height: 0; height: 100%; overflow: hidden; }
+
+    .side-tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--white); border-radius: var(--radius-md) var(--radius-md) 0 0; overflow-x: auto; box-shadow: var(--shadow-sm); }
+
+    .side-tab { flex: 1; min-width: 0; padding: var(--sp-3) 6px; border: none; background: transparent; font: inherit; font-size: 0.74rem; font-weight: 600; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; transition: color .12s ease, background-color .12s ease; }
+
+    .side-tab:hover { color: var(--text-soft); }
+    .side-tab.active { color: var(--orange-dark); border-bottom-color: var(--orange); background: var(--orange-50); }
+
+    .side-panel-wrap { flex: 1; overflow-y: auto; border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius-md) var(--radius-md); background: var(--white); box-shadow: var(--shadow-sm); }
+
+    .side-pane { display: none; padding: var(--sp-4); font-size: 0.85rem; }
+
+    .side-pane.active { display: block; }
+
+    .side-pane h3 { margin: 0 0 var(--sp-1); font-size: 0.9rem; color: var(--text); font-weight: 600; }
+    .side-pane > p.muted:first-of-type { margin-top: 0; }
+
+    .uyap-field { margin-bottom: var(--sp-3); }
+
+    .uyap-field label { display: block; font-size: 0.73rem; font-weight: 600; color: var(--muted); margin-bottom: var(--sp-1); }
+
+    .uyap-field input, .uyap-field select, .uyap-field textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-size: 0.85rem; transition: border-color .12s ease, box-shadow .12s ease; }
+    .uyap-field input:focus, .uyap-field select:focus, .uyap-field textarea:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.1); }
+
+    .uyap-field textarea { min-height: 56px; resize: vertical; }
+
+    .row-actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-3); }
+
+    .row-actions .btn { padding: 7px 11px; font-size: 0.76rem; }
+
+    .list-item { padding: var(--sp-3) 0; border-bottom: 1px solid var(--border); }
+
+    .list-item:first-child { padding-top: 0; }
+    .list-item:last-child { border-bottom: none; }
+
+    .list-item button { margin-top: var(--sp-2); margin-right: var(--sp-1); }
+
+    .scenario-card { padding: var(--sp-3); border: 1px solid var(--border); border-radius: var(--radius-md); margin-bottom: var(--sp-2); cursor: pointer; transition: box-shadow .12s ease, border-color .12s ease; }
+
+    .scenario-card:hover { border-color: var(--orange-100); box-shadow: var(--shadow-sm); background: var(--orange-50); }
+
+    .scenario-card .tag { font-size: 0.66rem; color: var(--orange-dark); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+
+    .scenario-card .title { font-weight: 600; margin: 5px 0; font-size: 0.88rem; }
+
+    .scenario-card .savings { font-size: 0.72rem; color: #166534; font-weight: 600; margin-top: var(--sp-1); }
+
+    .scenario-detail { margin-top: var(--sp-3); padding: var(--sp-3); background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); font-size: 0.8rem; display: none; }
+
+    .login-box { max-width: 380px; margin: 80px auto; padding: var(--sp-6); box-shadow: var(--shadow-lg); }
+
+    .toolbar select { padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-size: 0.88rem; background: var(--white); }
+    .toolbar select:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(232, 93, 4, 0.1); }
+
+    @media (max-width: 900px) { .main { grid-template-columns: 1fr; } .sidebar { min-height: auto; } .msg { max-width: 100%; } .msg.user { max-width: 90%; } }
+
+  </style>
+
+</head>
+
+<body>
+
+  <div id="loginView" class="layout" style="display:none">
+
+    <header class="topbar"><div class="brand">LawAI</div></header>
+
+    <div class="login-box panel">
+
+      <h2 style="margin:0 0 8px;color:var(--orange)">Giriş</h2>
+
+      <p class="muted" style="margin:0 0 16px">Yerel hukuk asistanınıza bağlanın</p>
+
+      <div class="field"><label>Kullanıcı adı</label><input id="loginUser" autocomplete="username"></div>
+
+      <div class="field"><label>Şifre</label><input id="loginPass" type="password" autocomplete="current-password"></div>
+
+      <p id="loginError" class="error" style="display:none"></p>
+
+      <button class="btn" id="loginBtn" style="width:100%">Giriş yap</button>
+
+      <p class="muted" style="margin-top:12px">Demo: avukat / avukat123</p>
+
+    </div>
+
+  </div>
+
+
+
+  <div id="appView" class="layout" style="display:none">
+
+    <header class="topbar">
+
+      <div class="brand">LawAI</div>
+
+      <div class="toolbar" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+
+        <select id="agentSelect">
+
+          <option value="">Genel</option>
+
+          <option value="mevzuat">Mevzuat</option>
+
+          <option value="karar">İçtihat (emsal karar)</option>
+
+          <option value="dilekce">Dilekçe (otomatik)</option>
+
+          <option value="istinaf">İstinaf dilekçesi</option>
+
+        </select>
+
+        <a href="/admin.html" id="adminLink" style="display:none">Admin</a>
+
+        <button class="btn btn-outline" id="logoutBtn">Çıkış</button>
+
+      </div>
+
+    </header>
+
+
+
+    <div class="main">
+
+      <div class="chat-wrap">
+
+        <div class="chat-header">
+
+          <h2>Hukuki danışmanlık</h2>
+
+          <div class="stats-row" id="statsRow"></div>
+
+        </div>
+
+
+
+        <div class="panel messages" id="messages">
+
+          <div class="welcome" id="welcomeBox">
+
+            <h3>Elle yazmak yerine LawAI</h3>
+
+            <p>Dilekçe, mevzuat araştırması ve UYAP aktarımı — dakikalar içinde. Aşağıdan bir senaryo seçin.</p>
+
+            <div class="quick-grid" id="quickGrid"></div>
+
+          </div>
+
+        </div>
+
+
+
+        <div class="composer">
+
+          <textarea id="input" rows="3" placeholder="Hukuki sorunuzu yazın… (Enter gönder, Shift+Enter satır)"></textarea>
+
+          <button class="btn" id="sendBtn">Gönder</button>
+
+        </div>
+
+
+
+      </div>
+
+
+
+      <aside class="sidebar panel" style="border:none;background:transparent;padding:0">
+
+        <div class="side-tabs">
+
+          <button class="side-tab active" data-tab="dosya">Dosya</button>
+
+          <button class="side-tab" data-tab="taslak">Taslaklar</button>
+
+          <button class="side-tab" data-tab="senaryo">Senaryolar</button>
+
+          <button class="side-tab" data-tab="snippet">Snippet</button>
+
+          <button class="side-tab" data-tab="gecmis">Geçmiş</button>
+
+        </div>
+
+        <div class="side-panel-wrap">
+
+          <div class="side-pane active" id="pane-dosya">
+
+            <h3>UYAP dosya bilgisi</h3>
+
+            <p class="muted" style="margin:0 0 10px">Dilekçe alanları otomatik doldurulur.</p>
+
+            <div class="uyap-field"><label>Profil</label>
+
+              <select id="caseProfileSelect"><option value="">— Yeni dosya —</option></select>
+
+            </div>
+
+            <div class="uyap-field"><label>Profil adı</label><input id="caseProfileName" placeholder="Örn: Yılmaz / 2024-1234"></div>
+
+            <div class="uyap-field"><label>Mahkeme</label><input id="caseMahkeme" placeholder="İstanbul 5. Asliye Hukuk"></div>
+
+            <div class="uyap-field"><label>Esas No</label><input id="caseEsas" placeholder="2024/123"></div>
+
+            <div class="uyap-field"><label>Müvekkil</label><input id="caseMuvekkil"></div>
+
+            <div class="uyap-field"><label>Vekil</label><input id="caseVekil"></div>
+
+            <div class="uyap-field"><label>Olay özeti</label><textarea id="caseOlay" placeholder="Kısa olgu…"></textarea></div>
+
+            <div class="uyap-field">
+              <label>Ekler</label>
+              <div id="ekList" style="margin-bottom:6px"></div>
+              <div style="display:flex;gap:6px">
+                <input id="ekInput" placeholder="Örn: Kira sözleşmesi örneği" style="flex:1">
+                <button class="btn btn-outline" type="button" id="addEkBtn" style="padding:7px 12px">Ekle</button>
+              </div>
+            </div>
+
+            <div class="row-actions">
+
+              <button class="btn btn-outline" type="button" id="saveCaseBtn">Profili kaydet</button>
+
+              <button class="btn btn-outline" type="button" id="importJsonBtn">JSON yükle</button>
+
+              <button class="btn btn-outline" type="button" id="importDocxBtn">Word yükle</button>
+
+              <button class="btn btn-outline" type="button" id="importUdfBtn">UDF yükle</button>
+
+              <button class="btn btn-outline" type="button" id="exportJsonBtn">JSON kaydet</button>
+
+            </div>
+
+            <p id="uyapMsg" class="muted" style="margin:8px 0 0"></p>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+
+            <strong>Kaynaklar</strong>
+
+            <div id="sources" style="margin-top:8px;max-height:120px;overflow-y:auto"><p class="muted">Henüz kaynak yok</p></div>
+
+            <p id="statusText" class="muted" style="margin-top:10px">—</p>
+
+          </div>
+
+
+
+          <div class="side-pane" id="pane-taslak">
+
+            <h3>Kayıtlı taslaklar</h3>
+
+            <p class="muted" style="margin:0 0 10px">Kaydettiğiniz dilekçe taslakları ve sürüm geçmişi.</p>
+
+            <div id="documentList"><p class="muted">Henüz kayıtlı taslak yok.</p></div>
+
+            <div id="versionPanel" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+
+              <strong id="versionPanelTitle"></strong>
+
+              <div id="versionList" style="margin-top:8px"></div>
+
+              <button class="btn btn-outline" type="button" id="closeVersionsBtn" style="margin-top:8px">Kapat</button>
+
+            </div>
+
+          </div>
+
+
+
+          <div class="side-pane" id="pane-senaryo">
+
+            <h3>Pratik senaryolar</h3>
+
+            <p class="muted" style="margin:0 0 10px">Elle yazmaya karşı ne kadar zaman kazandığınızı deneyin.</p>
+
+            <div id="scenarioList"></div>
+
+            <div class="scenario-detail" id="scenarioDetail"></div>
+
+          </div>
+
+
+
+          <div class="side-pane" id="pane-snippet">
+
+            <h3>Soru kalıpları</h3>
+
+            <p class="muted" style="margin:0 0 10px">Sık kullandığınız soruları kaydedin.</p>
+
+            <div class="row-actions">
+
+              <button class="btn btn-outline" type="button" id="saveSnippetBtn">Mevcut soruyu kaydet</button>
+
+            </div>
+
+            <div id="snippetList" style="margin-top:10px"></div>
+
+          </div>
+
+
+
+          <div class="side-pane" id="pane-gecmis">
+
+            <h3>Sorgu geçmişi</h3>
+
+            <div class="row-actions" style="margin-bottom:8px">
+
+              <button class="btn btn-outline" type="button" id="clearHistoryBtn">Geçmişi temizle</button>
+
+            </div>
+
+            <div id="historyList"></div>
+
+          </div>
+
+        </div>
+
+      </aside>
+
+    </div>
+
+  </div>
+
+
+
+  <input type="file" id="importJsonFile" accept=".json,application/json" hidden>
+
+  <input type="file" id="importDocxFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
+
+  <input type="file" id="importUdfFile" accept=".udf,.zip" hidden>
+
+
+
+  <script src="/markdown.js"></script>
+
+  <script>
+
+    const tokenKey = "lawai_token";
+
+    const userKey = "lawai_user";
+
+    let token = localStorage.getItem(tokenKey);
+
+    let user = JSON.parse(localStorage.getItem(userKey) || "null");
+
+    let scenarios = [];
+
+    let savedCases = [];
+
+    let lastQueryId = null;
+
+    let lastUserQuery = "";
+
+    let hasMessages = false;
+
+    function truncateText(str, max) {
+      const chars = [...String(str || "")];
+      if (chars.length <= max) return chars.join("");
+      return chars.slice(0, max).join("") + "…";
+    }
+
+
+
+    const messages = document.getElementById("messages");
+
+    const welcomeBox = document.getElementById("welcomeBox");
+
+    const sourcesEl = document.getElementById("sources");
+
+
+
+    function hideWelcome() {
+
+      if (!hasMessages && welcomeBox) {
+
+        welcomeBox.remove();
+
+        hasMessages = true;
+
+      }
+
+    }
+
+
+
+    let caseEkler = [];
+
+    function renderEkList() {
+      const el = document.getElementById("ekList");
+      if (!caseEkler.length) { el.innerHTML = '<p class="muted" style="margin:0;font-size:0.78rem">Ek eklenmedi</p>'; return; }
+      el.innerHTML = caseEkler.map((e, i) =>
+        `<div style="display:flex;gap:6px;align-items:center;margin-bottom:4px">
+          <span style="flex:1;font-size:0.82rem">${i + 1}. ${escapeHtml(e)}</span>
+          <button class="btn btn-outline" type="button" data-ek-del="${i}" style="padding:2px 8px;font-size:0.75rem">Sil</button>
+        </div>`
+      ).join("");
+      el.querySelectorAll("[data-ek-del]").forEach(btn => {
+        btn.onclick = () => { caseEkler.splice(Number(btn.dataset.ekDel), 1); renderEkList(); };
+      });
+    }
+
+    document.getElementById("addEkBtn").onclick = () => {
+      const input = document.getElementById("ekInput");
+      const v = input.value.trim();
+      if (!v) return;
+      caseEkler.push(v);
+      input.value = "";
+      renderEkList();
+    };
+    document.getElementById("ekInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); document.getElementById("addEkBtn").click(); }
+    });
+    renderEkList();
+
+    function getCaseInfo() {
+
+      return {
+
+        mahkeme: document.getElementById("caseMahkeme").value.trim(),
+
+        esasNo: document.getElementById("caseEsas").value.trim(),
+
+        muvekkil: document.getElementById("caseMuvekkil").value.trim(),
+
+        vekil: document.getElementById("caseVekil").value.trim(),
+
+        olayOzeti: document.getElementById("caseOlay").value.trim(),
+
+        ekler: caseEkler.slice(),
+
+      };
+
+    }
+
+
+
+    function setCaseInfo(info = {}) {
+
+      document.getElementById("caseMahkeme").value = info.mahkeme || "";
+
+      document.getElementById("caseEsas").value = info.esasNo || "";
+
+      document.getElementById("caseMuvekkil").value = info.muvekkil || "";
+
+      document.getElementById("caseVekil").value = info.vekil || "";
+
+      document.getElementById("caseOlay").value = info.olayOzeti || "";
+
+      caseEkler = Array.isArray(info.ekler) ? info.ekler.slice() : [];
+
+      renderEkList();
+
+    }
+
+
+
+    function switchTab(name) {
+
+      document.querySelectorAll(".side-tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+
+      document.querySelectorAll(".side-pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + name));
+
+    }
+
+
+
+    document.querySelectorAll(".side-tab").forEach(btn => {
+
+      btn.onclick = () => switchTab(btn.dataset.tab);
+
+    });
+
+
+
+    async function api(path, opts = {}) {
+
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+
+      if (token) headers.Authorization = "Bearer " + token;
+
+      const res = await fetch(path, { ...opts, headers });
+
+      if (res.status === 401) { logout(); throw new Error("Oturum sona erdi"); }
+
+      return res;
+
+    }
+
+
+
+    function showLogin() {
+
+      document.getElementById("loginView").style.display = "grid";
+
+      document.getElementById("appView").style.display = "none";
+
+    }
+
+
+
+    async function showApp() {
+
+      document.getElementById("loginView").style.display = "none";
+
+      document.getElementById("appView").style.display = "grid";
+
+      if (user?.role === "super-admin") document.getElementById("adminLink").style.display = "inline";
+
+      await loadWorkspace();
+
+      await loadStatus();
+
+    }
+
+
+
+    async function loadWorkspace() {
+
+      try {
+
+        const res = await api("/api/workspace");
+
+        const data = await res.json();
+
+        if (data.prefs?.defaultAgent) document.getElementById("agentSelect").value = data.prefs.defaultAgent;
+
+        savedCases = data.cases || [];
+
+        renderCaseProfiles();
+
+        renderSnippets(data.snippets || []);
+
+        renderHistory(data.recent || []);
+
+        renderStats(data.stats || {});
+
+        const sRes = await api("/api/workspace/scenarios");
+
+        const sData = await sRes.json();
+
+        scenarios = sData.scenarios || [];
+
+        renderScenarios();
+
+        renderQuickGrid();
+
+        loadDocuments();
+
+      } catch (_) {}
+
+    }
+
+
+
+    function renderStats(stats) {
+
+      document.getElementById("statsRow").innerHTML = [
+
+        `<span class="stat-pill">${stats.savedCases || 0} dosya profili</span>`,
+
+        `<span class="stat-pill">${stats.snippets || 0} snippet</span>`,
+
+        `<span class="stat-pill">${stats.helpful || 0} faydalı yanıt</span>`,
+
+      ].join("");
+
+    }
+
+
+
+    function renderCaseProfiles() {
+
+      const sel = document.getElementById("caseProfileSelect");
+
+      sel.innerHTML = '<option value="">— Yeni dosya —</option>' +
+
+        savedCases.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+
+    }
+
+
+
+    document.getElementById("caseProfileSelect").onchange = (e) => {
+
+      const c = savedCases.find(x => x.id === e.target.value);
+
+      if (c) {
+
+        setCaseInfo(c.caseInfo);
+
+        document.getElementById("caseProfileName").value = c.name;
+
+      }
+
+    };
+
+
+
+    function renderScenarios() {
+
+      document.getElementById("scenarioList").innerHTML = scenarios.map(s => `
+
+        <div class="scenario-card" data-id="${s.id}">
+
+          <div class="tag">${s.category} · ${s.difficulty}</div>
+
+          <div class="title">${s.title}</div>
+
+          <div class="savings">Elle ~${s.manualMinutes || "?"} dk → LawAI ~${s.lawaiMinutes || "?"} dk</div>
+
+          <div class="meta">${s.lawaiWork || s.steps?.[0] || ""}</div>
+
+        </div>`).join("");
+
+      document.querySelectorAll(".scenario-card").forEach(card => {
+
+        card.onclick = () => loadScenario(card.dataset.id);
+
+      });
+
+    }
+
+
+
+    function renderQuickGrid() {
+
+      const grid = document.getElementById("quickGrid");
+
+      if (!grid) return;
+
+      grid.innerHTML = scenarios.slice(0, 3).map(s => `
+
+        <div class="quick-card" data-id="${s.id}">
+
+          <strong>${s.title}</strong>
+
+          <span class="muted">~${s.manualMinutes} dk → ~${s.lawaiMinutes} dk</span>
+
+        </div>`).join("");
+
+      grid.querySelectorAll(".quick-card").forEach(c => {
+
+        c.onclick = () => loadScenario(c.dataset.id);
+
+      });
+
+    }
+
+
+
+    function loadScenario(id) {
+
+      const s = scenarios.find(x => x.id === id);
+
+      if (!s) return;
+
+      switchTab("dosya");
+
+      if (s.caseInfo) setCaseInfo(s.caseInfo);
+
+      if (s.agent) document.getElementById("agentSelect").value = s.agent;
+
+      document.getElementById("input").value = s.prompt;
+
+      const detail = document.getElementById("scenarioDetail");
+
+      detail.style.display = "block";
+
+      detail.innerHTML = `
+        <p class="savings" style="margin:0 0 8px">Elle ~${s.manualMinutes} dk → LawAI ~${s.lawaiMinutes} dk</p>
+        <p style="margin:0 0 8px"><strong>Elle:</strong> ${s.manualWork || "—"}</p>
+        <p style="margin:0 0 8px"><strong>LawAI:</strong> ${s.lawaiWork || "—"}</p>
+        <strong>Adımlar:</strong>
+        <ol style="margin:8px 0;padding-left:18px">${(s.steps||[]).map(x=>`<li>${x}</li>`).join("")}</ol>`;
+
+      document.getElementById("uyapMsg").textContent = `Senaryo yüklendi: ${s.title}`;
+
+      document.getElementById("input").focus();
+
+    }
+
+
+
+    function renderSnippets(list) {
+
+      const el = document.getElementById("snippetList");
+
+      if (!list.length) { el.innerHTML = '<p class="muted">Henüz snippet yok</p>'; return; }
+
+      el.innerHTML = list.map(s => `
+
+        <div class="list-item">
+
+          <strong>${escapeHtml(s.title)}</strong><br>
+
+          <span class="muted">${escapeHtml(s.agent || "genel")}</span>
+
+          <p style="margin:4px 0;font-size:0.8rem">${escapeHtml(truncateText(s.message, 120))}</p>
+
+          <button class="btn btn-outline" data-use="${s.id}">Kullan</button>
+
+          <button class="btn btn-outline" data-del="${s.id}">Sil</button>
+
+        </div>`).join("");
+
+      el.querySelectorAll("[data-use]").forEach(btn => {
+
+        btn.onclick = () => {
+
+          const sn = list.find(x => x.id === btn.dataset.use);
+
+          if (sn) {
+
+            document.getElementById("input").value = sn.message;
+
+            if (sn.agent) document.getElementById("agentSelect").value = sn.agent;
+
+          }
+
+        };
+
+      });
+
+      el.querySelectorAll("[data-del]").forEach(btn => {
+
+        btn.onclick = async () => {
+
+          await api("/api/workspace/snippets/" + btn.dataset.del, { method: "DELETE" });
+
+          loadWorkspace();
+
+        };
+
+      });
+
+    }
+
+
+
+    function renderHistory(list) {
+
+      const el = document.getElementById("historyList");
+
+      if (!list.length) { el.innerHTML = '<p class="muted">Henüz sorgu yok</p>'; return; }
+
+      el.innerHTML = list.map(h => `
+
+        <div class="list-item">
+
+          <span class="muted">${escapeHtml(h.agent || "genel")} · ${h.rating === 1 ? "👍" : h.rating === -1 ? "👎" : "—"}</span>
+
+          <p style="margin:4px 0;font-size:0.8rem">${escapeHtml(truncateText(h.query, 100))}</p>
+
+          <button class="btn btn-outline" data-q="${encodeURIComponent(h.query)}">Tekrar sor</button>
+
+        </div>`).join("");
+
+      el.querySelectorAll("[data-q]").forEach(btn => {
+
+        btn.onclick = () => { document.getElementById("input").value = decodeURIComponent(btn.dataset.q); };
+
+      });
+
+    }
+
+
+
+    function renderSources(list) {
+
+      if (!list?.length) {
+
+        sourcesEl.innerHTML = '<p class="muted">Kaynak bulunamadı</p>';
+
+        return;
+
+      }
+
+      const originBadge = (s) => {
+        const cat = s.category || (s.origin?.includes("emsal-karar") || s.docId?.startsWith("karar-") ? "Karar" : s.origin?.includes("evrak") ? "Evrak" : "Mevzuat");
+        const cls = cat === "Karar" ? "badge-karar" : cat === "Evrak" ? "badge-evrak" : "badge-mevzuat";
+        return `<span class="src-badge ${cls}">${escapeHtml(cat)}</span>`;
+      };
+
+      sourcesEl.innerHTML = list.map(s =>
+
+        `<div class="list-item">${originBadge(s)} <strong>${escapeHtml(s.title || "")}</strong><br><span class="muted">${escapeHtml(s.docId || "")} · skor ${s.score}${s.origin ? " · " + escapeHtml(s.origin) : ""}</span></div>`
+
+      ).join("");
+
+    }
+
+
+
+    async function loadStatus() {
+
+      try {
+
+        const res = await api("/api/sync/status");
+
+        const data = await res.json();
+
+        document.getElementById("statusText").textContent =
+
+          `Index: ${data.docCount} parça · Beyin: ${data.brainEnabled ? "açık" : "kapalı"} · Önbellek: ${data.brainCache?.entries || 0} kayıt · Model: ${data.modelReady ? "hazır" : "yükleniyor"}${data.mockMode ? " (mock)" : ""}`;
+
+      } catch (_) {}
+
+    }
+
+
+
+    function botActions(botEl, reply, queryId) {
+
+      const actions = document.createElement("div");
+
+      actions.className = "msg-actions";
+
+      actions.innerHTML = `
+        <div class="btn-group">
+          <button class="btn btn-outline" data-act="docx">Word (.docx)</button>
+          <button class="btn btn-outline" data-act="pdf">PDF</button>
+          <button class="btn btn-outline" data-act="udf">UYAP (.udf)</button>
+          <button class="btn btn-outline" data-act="copy">Kopyala</button>
+        </div>
+        <span class="divider"></span>
+        <div class="btn-group">
+          <button class="btn btn-outline fb-btn" data-fb="1" title="Faydalı">👍</button>
+          <button class="btn btn-outline fb-btn" data-fb="-1" title="Faydasız">👎</button>
+        </div>`;
+
+      actions.querySelector('[data-act="docx"]').onclick = () => exportDoc(reply, "docx");
+
+      actions.querySelector('[data-act="pdf"]').onclick = () => exportDoc(reply, "pdf");
+
+      actions.querySelector('[data-act="udf"]').onclick = () => exportDoc(reply, "udf");
+
+      actions.querySelector('[data-act="copy"]').onclick = () => navigator.clipboard.writeText(stripMarkdown(reply));
+
+      actions.querySelectorAll("[data-fb]").forEach(btn => {
+
+        btn.onclick = async () => {
+
+          if (!queryId) return;
+
+          await api("/api/workspace/feedback", { method: "POST", body: JSON.stringify({ queryId, rating: Number(btn.dataset.fb) }) });
+
+          actions.querySelectorAll(".fb-btn").forEach(b => b.classList.remove("active-up", "active-down"));
+
+          btn.classList.add(Number(btn.dataset.fb) === 1 ? "active-up" : "active-down");
+
+          loadWorkspace();
+
+        };
+
+      });
+
+      botEl.appendChild(actions);
+
+    }
+
+
+
+    async function exportDoc(content, format, edited = false) {
+      const msgEl = document.getElementById("uyapMsg");
+      const agent = document.getElementById("agentSelect").value;
+      try {
+        msgEl.textContent = "Dosya hazırlanıyor…";
+        const res = await api("/api/uyap/export", {
+          method: "POST",
+          body: JSON.stringify({
+            content,
+            format,
+            agent,
+            edited,
+            caseInfo: getCaseInfo(),
+            query: lastUserQuery,
+            filename: "lawai-dilekce",
+          }),
+        });
+
+        if (!res.ok) {
+          let err = "İndirme hatası";
+          try {
+            const data = await res.json();
+            err = data.error || err;
+          } catch {
+            err = (await res.text()).slice(0, 120) || err;
+          }
+          throw new Error(err);
+        }
+
+        const blob = await res.blob();
+        if (!blob || blob.size < 20) throw new Error("Boş dosya döndü — sunucuyu yeniden başlatıp tekrar deneyin.");
+
+        const extMap = { docx: "docx", pdf: "pdf", udf: "udf", rtf: "rtf" };
+        const ext = extMap[format] || "udf";
+        const msgMap = {
+          docx: "Word (.docx) indirildi — Word ile açıp düzenleyin.",
+          pdf: "PDF indirildi.",
+          udf: "UDF indirildi — UYAP Editör'de açın.",
+          rtf: "RTF indirildi.",
+        };
+
+        const a = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = `lawai-dilekce.${ext}`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        msgEl.textContent = msgMap[ext] || "Dosya indirildi.";
+      } catch (e) {
+        msgEl.textContent = e.message || "İndirme başarısız";
+      }
+    }
+
+
+
+    /** Dilekçe/istinaf yanıtları için düzenlenebilir taslak — Kaydet/Geri Al/Sürüm Geçmişi */
+    function renderDraftEditor(botEl, initialText, meta) {
+      botEl.innerHTML = "";
+
+      const badge = document.createElement("div");
+      badge.className = "draft-badge";
+      badge.textContent = "Düzenlenebilir taslak — değiştirip kaydedin, dışa aktarım düzenlenmiş metni kullanır";
+      botEl.appendChild(badge);
+
+      const editor = document.createElement("textarea");
+      editor.className = "draft-editor";
+      editor.value = initialText;
+      botEl.appendChild(editor);
+
+      let documentId = null;
+
+      const status = document.createElement("p");
+      status.className = "muted";
+      status.style.cssText = "font-size:0.75rem;margin:6px 0 0";
+
+      const actions = document.createElement("div");
+      actions.className = "msg-actions";
+      actions.innerHTML = `
+        <div class="btn-group">
+          <button class="btn" data-act="save">Kaydet</button>
+          <button class="btn btn-outline" data-act="undo">Geri Al</button>
+          <button class="btn btn-outline" data-act="versions">Sürüm Geçmişi</button>
+        </div>
+        <span class="divider"></span>
+        <div class="btn-group">
+          <button class="btn btn-outline" data-act="docx">Word (.docx)</button>
+          <button class="btn btn-outline" data-act="pdf">PDF</button>
+          <button class="btn btn-outline" data-act="udf">UYAP (.udf)</button>
+          <button class="btn btn-outline" data-act="copy">Kopyala</button>
+        </div>
+        <span class="divider"></span>
+        <div class="btn-group">
+          <button class="btn btn-outline fb-btn" data-fb="1" title="Faydalı">👍</button>
+          <button class="btn btn-outline fb-btn" data-fb="-1" title="Faydasız">👎</button>
+        </div>`;
+
+      actions.querySelector('[data-act="save"]').onclick = async () => {
+        try {
+          const res = await api("/api/workspace/documents", {
+            method: "POST",
+            body: JSON.stringify({
+              documentId,
+              petitionType: meta.petitionType || "",
+              agent: meta.agent || "",
+              title: (lastUserQuery || meta.petitionType || "Taslak").slice(0, 60),
+              content: editor.value,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "Kaydetme hatası");
+          documentId = data.documentId;
+          status.textContent = "Kaydedildi — " + new Date().toLocaleTimeString("tr-TR");
+          loadDocuments();
+        } catch (e) {
+          status.textContent = e.message || "Kaydetme hatası";
+        }
+      };
+
+      actions.querySelector('[data-act="undo"]').onclick = () => {
+        editor.focus();
+        document.execCommand("undo");
+      };
+
+      actions.querySelector('[data-act="versions"]').onclick = () => {
+        if (!documentId) { status.textContent = "Sürüm geçmişi için önce kaydedin."; return; }
+        switchTab("taslak");
+        openVersions(documentId, (content) => { editor.value = content; status.textContent = "Sürüm yüklendi."; });
+      };
+
+      ["docx", "pdf", "udf"].forEach((fmt) => {
+        actions.querySelector(`[data-act="${fmt}"]`).onclick = () => exportDoc(editor.value, fmt, true);
+      });
+      actions.querySelector('[data-act="copy"]').onclick = () => navigator.clipboard.writeText(stripMarkdown(editor.value));
+
+      actions.querySelectorAll("[data-fb]").forEach(btn => {
+        btn.onclick = async () => {
+          if (!meta.queryId) return;
+          await api("/api/workspace/feedback", { method: "POST", body: JSON.stringify({ queryId: meta.queryId, rating: Number(btn.dataset.fb) }) });
+          actions.querySelectorAll(".fb-btn").forEach(b => b.classList.remove("active-up", "active-down"));
+          btn.classList.add(Number(btn.dataset.fb) === 1 ? "active-up" : "active-down");
+          loadWorkspace();
+        };
+      });
+
+      botEl.appendChild(actions);
+      botEl.appendChild(status);
+    }
+
+    async function loadDocuments() {
+      try {
+        const res = await api("/api/workspace/documents");
+        const data = await res.json();
+        renderDocuments(data.documents || []);
+      } catch (_) {}
+    }
+
+    function renderDocuments(list) {
+      const el = document.getElementById("documentList");
+      if (!list.length) { el.innerHTML = '<p class="muted">Henüz kayıtlı taslak yok.</p>'; return; }
+      el.innerHTML = list.map(d => `
+        <div class="list-item">
+          <strong>${escapeHtml(d.title)}</strong><br>
+          <span class="muted">${escapeHtml(d.petitionType || "genel")} · ${d.versionCount} sürüm · ${escapeHtml(d.updatedAt || "")}</span>
+          <p style="margin:4px 0;font-size:0.8rem">${escapeHtml(truncateText(d.preview, 100))}</p>
+          <button class="btn btn-outline" data-open="${d.id}">Sohbete aç</button>
+          <button class="btn btn-outline" data-ver="${d.id}">Sürümler</button>
+          <button class="btn btn-outline" data-deldoc="${d.id}">Sil</button>
+        </div>`).join("");
+
+      el.querySelectorAll("[data-open]").forEach(btn => {
+        btn.onclick = async () => {
+          const doc = list.find(x => x.id === btn.dataset.open);
+          if (!doc) return;
+          const res = await api("/api/workspace/documents/" + doc.id + "/versions");
+          const data = await res.json();
+          const latest = data.versions?.[0];
+          if (!latest) return;
+          hideWelcome();
+          const botEl = document.createElement("div");
+          botEl.className = "msg bot";
+          messages.appendChild(botEl);
+          renderDraftEditor(botEl, latest.content, { petitionType: doc.petitionType, agent: doc.agent, queryId: null });
+          switchTab("dosya");
+          messages.scrollTop = messages.scrollHeight;
+        };
+      });
+
+      el.querySelectorAll("[data-ver]").forEach(btn => {
+        btn.onclick = () => openVersions(btn.dataset.ver, null);
+      });
+
+      el.querySelectorAll("[data-deldoc]").forEach(btn => {
+        btn.onclick = async () => {
+          if (!confirm("Bu taslağı ve tüm sürümlerini silmek istediğinize emin misiniz?")) return;
+          await api("/api/workspace/documents/" + btn.dataset.deldoc, { method: "DELETE" });
+          loadDocuments();
+        };
+      });
+    }
+
+    async function openVersions(documentId, onRestoreToEditor) {
+      const panel = document.getElementById("versionPanel");
+      const listEl = document.getElementById("versionList");
+      panel.style.display = "block";
+      document.getElementById("versionPanelTitle").textContent = "Sürüm geçmişi";
+      listEl.innerHTML = '<p class="muted">Yükleniyor...</p>';
+
+      const res = await api("/api/workspace/documents/" + documentId + "/versions");
+      const data = await res.json();
+      const versions = data.versions || [];
+      if (!versions.length) { listEl.innerHTML = '<p class="muted">Sürüm yok.</p>'; return; }
+
+      listEl.innerHTML = versions.map((v, i) => `
+        <div class="list-item">
+          <span class="muted">${escapeHtml(v.createdAt)} ${v.label ? "· " + escapeHtml(v.label) : ""} ${i === 0 ? "(en yeni)" : ""}</span>
+          <p style="margin:4px 0;font-size:0.8rem">${escapeHtml(truncateText(v.content, 140))}</p>
+          <button class="btn btn-outline" data-restore="${v.id}">${onRestoreToEditor ? "Editöre yükle" : "Bu sürümü geri getir"}</button>
+        </div>`).join("");
+
+      listEl.querySelectorAll("[data-restore]").forEach(btn => {
+        btn.onclick = async () => {
+          const version = versions.find(v => v.id === btn.dataset.restore);
+          if (!version) return;
+          if (onRestoreToEditor) {
+            onRestoreToEditor(version.content);
+            panel.style.display = "none";
+          } else {
+            await api("/api/workspace/documents/" + documentId + "/restore", {
+              method: "POST",
+              body: JSON.stringify({ versionId: version.id }),
+            });
+            openVersions(documentId, null);
+            loadDocuments();
+          }
+        };
+      });
+    }
+
+    document.getElementById("closeVersionsBtn").onclick = () => {
+      document.getElementById("versionPanel").style.display = "none";
+    };
+
+    function addMsg(text, role) {
+
+      hideWelcome();
+
+      const div = document.createElement("div");
+
+      div.className = "msg " + role;
+
+      if (role === "bot") div.innerHTML = renderMarkdown(text);
+
+      else div.textContent = text;
+
+      messages.appendChild(div);
+
+      messages.scrollTop = messages.scrollHeight;
+
+      return div;
+
+    }
+
+
+
+    async function send() {
+
+      const text = document.getElementById("input").value.trim();
+
+      if (!text) return;
+
+      document.getElementById("sendBtn").disabled = true;
+
+      addMsg(text, "user");
+
+      lastUserQuery = text;
+
+      document.getElementById("input").value = "";
+
+      const botEl = document.createElement("div");
+      botEl.className = "msg bot";
+      botEl.textContent = "Yanıt hazırlanıyor…";
+      hideWelcome();
+      messages.appendChild(botEl);
+      messages.scrollTop = messages.scrollHeight;
+
+      const agent = document.getElementById("agentSelect").value;
+
+
+
+      try {
+
+        const res = await api("/api/chat", {
+
+          method: "POST",
+
+          body: JSON.stringify({ message: text, agent: agent || undefined, caseInfo: getCaseInfo() }),
+
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Sunucu hatası");
+        const reply = data.text || "Yanıt alınamadı";
+
+        lastQueryId = data.queryId;
+
+        const isDraft = !!data.petitionType || agent === "istinaf" || agent === "dilekce";
+        if (isDraft) {
+          renderDraftEditor(botEl, reply, { petitionType: data.petitionType, agent, queryId: data.queryId });
+        } else {
+          botEl.innerHTML = renderMarkdown(reply);
+          botActions(botEl, reply, data.queryId);
+        }
+
+        renderSources(data.sources);
+
+        if (data.brain) {
+          const b = data.brain;
+          const tag = b.cached
+            ? `⚡ Önbellekten (${b.latencyMs}ms, ${b.hitCount}. kullanım)`
+            : `🧠 Yeni analiz (${b.localHits} yerel + ${b.webHits} internet, ${b.latencyMs}ms)`;
+          const note = document.createElement("p");
+          note.className = "analysis-tag";
+          note.textContent = tag;
+          botEl.parentNode.insertBefore(note, botEl);
+        }
+
+        loadWorkspace();
+        loadStatus();
+
+      } catch (e) {
+
+        botEl.innerHTML = `<p class="error">${e.message || "Bağlantı hatası"}</p>`;
+
+      } finally {
+
+        document.getElementById("sendBtn").disabled = false;
+
+        messages.scrollTop = messages.scrollHeight;
+
+      }
+
+    }
+
+
+
+    document.getElementById("saveCaseBtn").onclick = async () => {
+
+      const name = document.getElementById("caseProfileName").value.trim() ||
+
+        `${document.getElementById("caseMuvekkil").value || "Dosya"} / ${document.getElementById("caseEsas").value || "—"}`;
+
+      const id = document.getElementById("caseProfileSelect").value || undefined;
+
+      await api("/api/workspace/cases", {
+
+        method: "POST",
+
+        body: JSON.stringify({ id, name, caseInfo: getCaseInfo() }),
+
+      });
+
+      document.getElementById("uyapMsg").textContent = "Dosya profili kaydedildi.";
+
+      loadWorkspace();
+
+    };
+
+
+
+    document.getElementById("saveSnippetBtn").onclick = async () => {
+
+      const message = document.getElementById("input").value.trim();
+
+      if (!message) { alert("Önce soru kutusuna metin yazın."); return; }
+
+      const title = prompt("Snippet başlığı:", message.slice(0, 40));
+
+      if (!title) return;
+
+      await api("/api/workspace/snippets", {
+
+        method: "POST",
+
+        body: JSON.stringify({ title, message, agent: document.getElementById("agentSelect").value }),
+
+      });
+
+      loadWorkspace();
+
+    };
+
+
+
+    document.getElementById("importJsonBtn").onclick = () => document.getElementById("importJsonFile").click();
+
+    document.getElementById("importDocxBtn").onclick = () => document.getElementById("importDocxFile").click();
+
+    document.getElementById("importUdfBtn").onclick = () => document.getElementById("importUdfFile").click();
+
+
+
+    document.getElementById("importJsonFile").onchange = async (e) => {
+
+      const file = e.target.files[0];
+
+      if (!file) return;
+
+      try {
+
+        const json = JSON.parse(await file.text());
+
+        const res = await api("/api/uyap/import", { method: "POST", body: JSON.stringify({ format: "json", case: json }) });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error);
+
+        setCaseInfo(data.caseInfo);
+
+        document.getElementById("uyapMsg").textContent = "JSON yüklendi.";
+
+      } catch (err) { document.getElementById("uyapMsg").textContent = err.message; }
+
+      e.target.value = "";
+
+    };
+
+
+
+    document.getElementById("importDocxFile").onchange = async (e) => {
+
+      const file = e.target.files[0];
+
+      if (!file) return;
+
+      try {
+
+        const bytes = new Uint8Array(await file.arrayBuffer());
+
+        let bin = ""; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+
+        const res = await api("/api/uyap/import", { method: "POST", body: JSON.stringify({ format: "docx", data: btoa(bin) }) });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error);
+
+        setCaseInfo(data.caseInfo);
+
+        if (data.text && !document.getElementById("caseOlay").value) {
+
+          document.getElementById("caseOlay").value = data.text.slice(0, 1200);
+
+        }
+
+        document.getElementById("uyapMsg").textContent = "Word belgesi içe aktarıldı.";
+
+      } catch (err) { document.getElementById("uyapMsg").textContent = err.message; }
+
+      e.target.value = "";
+
+    };
+
+
+
+    document.getElementById("importUdfFile").onchange = async (e) => {
+
+      const file = e.target.files[0];
+
+      if (!file) return;
+
+      try {
+
+        const bytes = new Uint8Array(await file.arrayBuffer());
+
+        let bin = ""; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+
+        const res = await api("/api/uyap/import", { method: "POST", body: JSON.stringify({ format: "udf", data: btoa(bin) }) });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error);
+
+        setCaseInfo(data.caseInfo);
+
+        document.getElementById("uyapMsg").textContent = "UDF içe aktarıldı.";
+
+      } catch (err) { document.getElementById("uyapMsg").textContent = err.message; }
+
+      e.target.value = "";
+
+    };
+
+
+
+    document.getElementById("exportJsonBtn").onclick = () => {
+
+      const blob = new Blob([JSON.stringify({ version: 1, source: "lawai", ...getCaseInfo() }, null, 2)], { type: "application/json" });
+
+      const a = document.createElement("a");
+
+      a.href = URL.createObjectURL(blob);
+
+      a.download = "lawai-dosya-bilgisi.json";
+
+      a.click();
+
+    };
+
+
+
+    async function login() {
+
+      const username = document.getElementById("loginUser").value.trim();
+
+      const password = document.getElementById("loginPass").value;
+
+      const errEl = document.getElementById("loginError");
+
+      errEl.style.display = "none";
+
+      try {
+
+        const res = await fetch("/api/auth/login", {
+
+          method: "POST", headers: { "Content-Type": "application/json" },
+
+          body: JSON.stringify({ username, password }),
+
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || "Giriş başarısız");
+
+        token = data.token; user = data.user;
+
+        localStorage.setItem(tokenKey, token);
+
+        localStorage.setItem(userKey, JSON.stringify(user));
+
+        await showApp();
+
+      } catch (e) { errEl.textContent = e.message; errEl.style.display = "block"; }
+
+    }
+
+
+
+    function logout() {
+
+      token = null; user = null;
+
+      localStorage.removeItem(tokenKey);
+
+      localStorage.removeItem(userKey);
+
+      showLogin();
+
+    }
+
+
+
+    document.getElementById("clearHistoryBtn").onclick = async () => {
+      await api("/api/workspace/history", { method: "DELETE" });
+      loadWorkspace();
+    };
+
+    document.getElementById("loginBtn").onclick = login;
+
+    document.getElementById("logoutBtn").onclick = logout;
+
+    document.getElementById("sendBtn").onclick = send;
+
+    document.getElementById("input").addEventListener("keydown", (e) => {
+
+      if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+
+    });
+
+
+
+    if (token && user) showApp(); else showLogin();
+
+  </script>
+
+</body>
+
+</html>
+
+

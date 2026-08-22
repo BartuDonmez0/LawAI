@@ -1,0 +1,27 @@
+# Örnek: nginx-ingress + cert-manager (Let's Encrypt) ile internete HTTPS açma.
+# Kümenizde farklı bir ingress controller/TLS çözümü varsa buna göre uyarlayın.
+# "lawai.SIZIN-DOMAININIZ.com" kısmını gerçek alan adınızla değiştirin ve DNS A kaydını
+# sunucunuzun genel IP'sine yönlendirin.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: lawai
+  namespace: lawai
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "5m"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["lawai.SIZIN-DOMAININIZ.com"]
+      secretName: lawai-tls
+  rules:
+    - host: lawai.SIZIN-DOMAININIZ.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: lawai
+                port: { number: 80 }

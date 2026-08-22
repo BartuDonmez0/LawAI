@@ -1,0 +1,32 @@
+# Yerel/tek-sunucu dağıtımı için. Kubernetes'e geçerken k8s/ altındaki manifestleri kullanın.
+services:
+  lawai:
+    build:
+      context: ./server
+    image: lawai-server:latest
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # Gerçek modelle çalıştırmak için 0 yapın (Foundry Local + GPU gerekir)
+      LAWAI_MOCK_LLM: "1"
+      LAWAI_BRAIN: "1"
+      LAWAI_MODEL: "qwen2.5-7b-instruct"
+      # Boş bırakılırsa data/jwt-secret.key içinde otomatik üretilir ve kalıcı olur.
+      # Birden fazla replica çalıştıracaksanız (k8s) burada sabit bir değer verin.
+      # JWT_SECRET: ""
+    volumes:
+      - lawai-data:/app/data
+      - lawai-docs:/app/docs
+    # GPU geçişi (NVIDIA Container Toolkit host'ta kurulu olmalı):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+volumes:
+  lawai-data:
+  lawai-docs:

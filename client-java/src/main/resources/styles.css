@@ -1,0 +1,77 @@
+.root {
+  -fx-font-family: "Segoe UI", system-ui, sans-serif;
+  -fx-background-color: #fafafa;
+}
+
+.header {
+  -fx-background-color: white;
+  -fx-border-color: #e5e7eb;
+  -fx-border-width: 0 0 1 0;
+  -fx-padding: 14 20;
+}
+
+.brand {
+  -fx-font-size: 20px;
+  -fx-font-weight: bold;
+  -fx-text-fill: #e85d04;
+}
+
+.btn-primary {
+  -fx-background-color: #e85d04;
+  -fx-text-fill: white;
+  -fx-font-weight: bold;
+  -fx-background-radius: 4;
+  -fx-padding: 10 18;
+  -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+  -fx-background-color: #c2410c;
+}
+
+.btn-outline {
+  -fx-background-color: white;
+  -fx-text-fill: #e85d04;
+  -fx-border-color: #e85d04;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+  -fx-padding: 8 14;
+}
+
+.field {
+  -fx-background-color: white;
+  -fx-border-color: #e5e7eb;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+  -fx-padding: 8 10;
+}
+
+.panel {
+  -fx-background-color: white;
+  -fx-border-color: #e5e7eb;
+  -fx-border-radius: 4;
+  -fx-background-radius: 4;
+  -fx-padding: 16;
+}
+
+.notice {
+  -fx-background-color: #fff7ed;
+  -fx-border-color: #e85d04;
+  -fx-border-width: 0 0 0 3 0;
+  -fx-padding: 10 12;
+  -fx-text-fill: #1a1a1a;
+}
+
+.chat-area {
+  -fx-background-color: white;
+  -fx-border-color: #e5e7eb;
+  -fx-font-size: 14px;
+}
+
+.muted {
+  -fx-text-fill: #6b7280;
+}
+
+.error {
+  -fx-text-fill: #b42318;
+}

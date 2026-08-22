@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LawAI Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    body { overflow-y: auto; }
+    .content { max-width: 1040px; margin: var(--sp-6) auto; padding: 0 var(--sp-6) var(--sp-8); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-5); }
+    @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+    .card { padding: var(--sp-5); }
+    .card h2 { margin: 0 0 var(--sp-2); color: var(--text); font-size: 1rem; font-weight: 600; }
+    .card > p.muted { margin-top: 0; }
+    .stat-tile { padding: var(--sp-3) var(--sp-4); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--white); box-shadow: var(--shadow-sm); }
+    .stat-tile .stat-label { font-size: 0.7rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-tile .stat-value { font-size: 1.2rem; font-weight: 700; color: var(--orange-dark); margin-top: 3px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">LawAI <small>Admin</small></div>
+    <a href="/" class="btn btn-outline">Uygulama</a>
+  </header>
+
+  <div class="content">
+    <div id="loginBox" class="panel login-box card" style="max-width:400px;margin:40px auto">
+      <h2>Yönetici girişi</h2>
+      <div class="field"><label>Kullanıcı adı</label><input id="user" value="admin"></div>
+      <div class="field"><label>Şifre</label><input id="pass" type="password" value="admin123"></div>
+      <p id="err" class="error" style="display:none"></p>
+      <button class="btn" id="loginBtn">Giriş</button>
+    </div>
+
+    <div id="dash" style="display:none">
+      <div class="grid">
+        <section class="panel card">
+          <h2>Yeni kullanıcı</h2>
+          <div class="field"><label>Kullanıcı adı</label><input id="newUser"></div>
+          <div class="field"><label>Şifre</label><input id="newPass" type="password"></div>
+          <div class="field"><label>Görünen ad</label><input id="newName"></div>
+          <div class="field"><label>Rol</label>
+            <select id="newRole">
+              <option value="avukat">Avukat</option>
+              <option value="tenant-admin">Büro yöneticisi</option>
+              <option value="viewer">Görüntüleyici</option>
+            </select>
+          </div>
+          <div class="field"><label>Tenant ID</label><input id="newTenant" value="tenant-default"></div>
+          <button class="btn" id="createBtn">Oluştur</button>
+          <p id="createMsg" class="muted"></p>
+        </section>
+        <section class="panel card">
+          <h2>İnternetten mevzuat çek</h2>
+          <p class="muted">Adalet Bakanlığı bedesten.adalet.gov.tr üzerinden kanun metinlerini indirir ve indexler.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn" id="fetchQuickBtn">Hızlı (3 kanun)</button>
+            <button class="btn btn-outline" id="fetchFullBtn">Tam (8 kanun)</button>
+          </div>
+          <p id="fetchMsg" class="muted" style="margin-top:12px"></p>
+          <pre id="fetchLog" class="panel" style="margin-top:10px;padding:10px;font-size:12px;max-height:160px;overflow:auto;display:none"></pre>
+        </section>
+        <section class="panel card">
+          <h2>Evrak / dilekçe örnekleri</h2>
+          <p class="muted">Uzaklaştırma, icra itiraz, tutuklama itiraz şablonları + mevzuat.gov.tr referans metinleri. RAG index güncellenir.</p>
+          <button class="btn" id="fetchEvrakBtn" style="margin-top:12px">Evrak kütüphanesini güncelle</button>
+          <p id="evrakMsg" class="muted" style="margin-top:12px"></p>
+        </section>
+        <section class="panel card">
+          <h2>İçtihat (emsal karar)</h2>
+          <p class="muted">Yargıtay/Danıştay/yerel mahkeme kararlarını bedesten.adalet.gov.tr/emsal-karar üzerinden çeker ve indexler.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+            <button class="btn" id="fetchKararQuickBtn">Hızlı (3 konu)</button>
+            <button class="btn btn-outline" id="fetchKararFullBtn">Tam (9 konu)</button>
+          </div>
+          <p id="kararMsg" class="muted" style="margin-top:12px"></p>
+          <pre id="kararLog" class="panel" style="margin-top:10px;padding:10px;font-size:12px;max-height:160px;overflow:auto;display:none"></pre>
+        </section>
+        <section class="panel card">
+          <h2>Şifremi değiştir</h2>
+          <p class="muted">İnternete açık çalışacaksa varsayılan admin şifresini mutlaka değiştirin.</p>
+          <div class="field"><label>Mevcut şifre</label><input id="pwCurrent" type="password"></div>
+          <div class="field"><label>Yeni şifre (en az 8 karakter)</label><input id="pwNew" type="password"></div>
+          <button class="btn" id="changePwBtn">Şifreyi değiştir</button>
+          <p id="pwMsg" class="muted" style="margin-top:8px"></p>
+        </section>
+        <section class="panel card">
+          <h2>Bilgi</h2>
+          <p class="notice">Kullanıcılar yalnızca kendi tenant verilerine ve global mevzuata erişir. Tüm corpus istemciye gönderilmez.</p>
+        </section>
+      </div>
+      <section class="panel card" style="margin-top:20px">
+        <h2>İzleme panosu</h2>
+        <div class="grid" id="dashStats" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+          <p class="muted">Yükleniyor...</p>
+        </div>
+        <button class="btn btn-outline" id="refreshDashBtn" style="margin-top:12px">Yenile</button>
+      </section>
+      <section class="panel card" style="margin-top:20px">
+        <h2>Kullanıcılar</h2>
+        <table class="table">
+          <thead><tr><th>Kullanıcı</th><th>Rol</th><th>Tenant</th><th>Oluşturulma</th></tr></thead>
+          <tbody id="userRows"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let token = sessionStorage.getItem("lawai_admin_token");
+
+    async function api(path, opts = {}) {
+      const headers = { "Content-Type": "application/json", ...(opts.headers || {}) };
+      if (token) headers.Authorization = "Bearer " + token;
+      return fetch(path, { ...opts, headers });
+    }
+
+    async function readJson(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        if (text.trimStart().startsWith("<!DOCTYPE") || text.trimStart().startsWith("<html")) {
+          throw new Error(
+            "Sunucu JSON yerine HTML döndürdü. Muhtemel neden: eski sunucu sürümü çalışıyor. " +
+            "Terminalde Ctrl+C ile durdurup `npm start` ile yeniden başlatın."
+          );
+        }
+        throw new Error(text.slice(0, 200) || "Geçersiz sunucu yanıtı");
+      }
+    }
+
+    async function login() {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById("user").value,
+          password: document.getElementById("pass").value,
+        }),
+      });
+      const data = await readJson(res);
+      if (!res.ok) {
+        document.getElementById("err").textContent = data.error || "Giriş başarısız";
+        document.getElementById("err").style.display = "block";
+        return;
+      }
+      if (!["super-admin", "tenant-admin"].includes(data.user.role)) {
+        document.getElementById("err").textContent = "Admin yetkisi gerekli";
+        document.getElementById("err").style.display = "block";
+        return;
+      }
+      token = data.token;
+      sessionStorage.setItem("lawai_admin_token", token);
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("dash").style.display = "block";
+      loadUsers();
+      loadDashboard();
+    }
+
+    async function loadUsers() {
+      const res = await api("/api/admin/users");
+      const data = await readJson(res);
+      document.getElementById("userRows").innerHTML = (data.users || []).map(u =>
+        `<tr><td>${u.username}</td><td><span class="badge">${u.role}</span></td><td>${u.tenant_id}</td><td>${u.created_at || "—"}</td></tr>`
+      ).join("");
+    }
+
+    async function createUser() {
+      const res = await api("/api/admin/users", {
+        method: "POST",
+        body: JSON.stringify({
+          username: document.getElementById("newUser").value.trim(),
+          password: document.getElementById("newPass").value,
+          displayName: document.getElementById("newName").value.trim(),
+          role: document.getElementById("newRole").value,
+          tenantId: document.getElementById("newTenant").value.trim(),
+        }),
+      });
+      const data = await readJson(res);
+      document.getElementById("createMsg").textContent = res.ok
+        ? `Oluşturuldu: ${data.user.username}`
+        : (data.error || "Hata");
+      if (res.ok) loadUsers();
+    }
+
+    document.getElementById("loginBtn").onclick = login;
+    document.getElementById("createBtn").onclick = createUser;
+    document.getElementById("fetchQuickBtn").onclick = () => runFetch(true);
+    document.getElementById("fetchFullBtn").onclick = () => runFetch(false);
+    document.getElementById("fetchEvrakBtn").onclick = runFetchEvrak;
+    document.getElementById("fetchKararQuickBtn").onclick = () => runFetchKarar(true);
+    document.getElementById("fetchKararFullBtn").onclick = () => runFetchKarar(false);
+    document.getElementById("refreshDashBtn").onclick = loadDashboard;
+    document.getElementById("changePwBtn").onclick = async () => {
+      const msg = document.getElementById("pwMsg");
+      const currentPassword = document.getElementById("pwCurrent").value;
+      const newPassword = document.getElementById("pwNew").value;
+      try {
+        const res = await api("/api/auth/password", {
+          method: "PUT",
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(data.error || "Hata");
+        msg.textContent = "Şifre değiştirildi.";
+        document.getElementById("pwCurrent").value = "";
+        document.getElementById("pwNew").value = "";
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    };
+
+    async function runFetchKarar(quick) {
+      const msg = document.getElementById("kararMsg");
+      const log = document.getElementById("kararLog");
+      msg.textContent = "İçtihat çekiliyor... (birkaç dakika sürebilir)";
+      log.style.display = "block";
+      log.textContent = "";
+      try {
+        const res = await api("/api/admin/fetch-karar", { method: "POST", body: JSON.stringify({ quick }) });
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(data.error || "Hata");
+        msg.textContent = `Tamam: ${data.summary.ok} yeni karar (${data.summary.skipped || 0} atlandı), ${data.summary.fail} hata. Index: ${data.ingest?.chunks || "—"} parça.`;
+        log.textContent = (data.logs || []).join("\n");
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    }
+
+    async function loadDashboard() {
+      const el = document.getElementById("dashStats");
+      el.innerHTML = `<p class="muted">Yükleniyor...</p>`;
+      try {
+        const res = await api("/api/admin/dashboard");
+        const d = await readJson(res);
+        if (!res.ok) throw new Error(d.error || "Hata");
+        const pill = (label, value) => `<div class="stat-tile"><div class="stat-label">${label}</div><div class="stat-value">${value}</div></div>`;
+        el.innerHTML = [
+          pill("Model", d.modelReady ? (d.mockMode ? "Hazır (mock)" : "Hazır") : "Yükleniyor"),
+          pill("Toplam parça (index)", d.docCount),
+          pill("Mevzuat belge", d.byCategory?.Mevzuat || 0),
+          pill("Evrak belge", d.byCategory?.Evrak || 0),
+          pill("Karar belge", d.byCategory?.Karar || 0),
+          pill("Sorgu sayısı (7g)", d.perf?.count ?? "—"),
+          pill("Ort. gecikme", d.perf?.avgMs != null ? d.perf.avgMs + " ms" : "—"),
+          pill("p95 gecikme", d.perf?.p95Ms != null ? d.perf.p95Ms + " ms" : "—"),
+          pill("Önbellek isabet oranı", d.perf?.cacheHitRate != null ? Math.round(d.perf.cacheHitRate * 100) + "%" : "—"),
+          pill("Yerel kaynak bulma oranı", d.perf?.localHitRate != null ? Math.round(d.perf.localHitRate * 100) + "%" : "—"),
+          pill("Hata oranı", d.perf?.errorRate != null ? Math.round(d.perf.errorRate * 100) + "%" : "—"),
+        ].join("");
+      } catch (e) {
+        el.innerHTML = `<p class="error">${e.message}</p>`;
+      }
+    }
+
+    async function runFetchEvrak() {
+      const msg = document.getElementById("evrakMsg");
+      msg.textContent = "Evrak kütüphanesi güncelleniyor...";
+      try {
+        const res = await api("/api/admin/fetch-evrak", { method: "POST", body: "{}" });
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(data.error || "Hata");
+        msg.textContent = `Tamam: ${data.summary.seeded?.length || 0} şablon, ${data.summary.ok} internet, index ${data.ingest?.chunks || "—"} parça.`;
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    }
+
+    async function runFetch(quick) {
+      const msg = document.getElementById("fetchMsg");
+      const log = document.getElementById("fetchLog");
+      msg.textContent = "İndiriliyor... (birkaç dakika sürebilir)";
+      log.style.display = "block";
+      log.textContent = "";
+      try {
+        const res = await api("/api/admin/fetch-mevzuat", {
+          method: "POST",
+          body: JSON.stringify({ quick }),
+        });
+        const data = await readJson(res);
+        if (!res.ok) throw new Error(data.error || "Hata");
+        msg.textContent = `Tamam: ${data.summary.ok} kanun (${data.summary.skipped || 0} atlandı), ${data.summary.fail} hata. Index: ${data.ingest?.chunks || 0} parça.`;
+        log.textContent = (data.summary.results || []).map(r =>
+          r.skipped ? `↷ ${r.law} → zaten mevcut` :
+          r.ok ? `✓ ${r.law} → ${r.file} (${r.chars} karakter)` : `✗ ${r.law}: ${r.error}`
+        ).join("\n");
+      } catch (e) {
+        msg.textContent = e.message;
+      }
+    }
+
+    if (token) {
+      document.getElementById("loginBox").style.display = "none";
+      document.getElementById("dash").style.display = "block";
+      loadUsers();
+      loadDashboard();
+    }
+  </script>
+</body>
+</html>

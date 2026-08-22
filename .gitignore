@@ -1,0 +1,23 @@
+# Bu depoya dahil edilmeyen, ayrı/ilgisiz projeler
+bartudonmez-localrag/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Sunucu çalışma verisi (veritabanları, secret, indirilen mevzuat/karar metinleri)
+server/data/
+server/docs/mevzuat/internet/
+server/docs/kararlar/
+server/docs/evrak/internet/
+
+# Java / Maven
+client-java/target/
+
+# Ortam / gizli değerler
+.env
+.env.*
+*.log
+
+# Bu Claude Code oturumuna özel, makineye bağlı ayarlar
+.claude/

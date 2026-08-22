@@ -1,0 +1,62 @@
+# Tek instance: model bellekte tutulur, SQLite dosyaları paylaşılmaz — replicas: 1 kalmalı.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lawai
+  namespace: lawai
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  # RollingUpdate PVC'yi (ReadWriteOnce) iki pod'un aynı anda tutmasına çalışıp kilitlenebilir
+  selector:
+    matchLabels: { app: lawai }
+  template:
+    metadata:
+      labels: { app: lawai }
+    spec:
+      containers:
+        - name: lawai
+          image: lawai-server:latest   # kendi registry'nize push'layıp burayı güncelleyin
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef: { name: lawai-config }
+            - secretRef: { name: lawai-secret }
+          volumeMounts:
+            - { name: data, mountPath: /app/data }
+            - { name: docs, mountPath: /app/docs }
+          resources:
+            requests:
+              cpu: "500m"
+              memory: "1Gi"
+            limits:
+              memory: "6Gi"   # LAWAI_MOCK_LLM=0 ile gerçek modelde artırın (VRAM'e göre)
+            # GPU çıkarımı için (NVIDIA device plugin kümede kurulu olmalı):
+            # limits:
+            #   nvidia.com/gpu: 1
+          startupProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            failureThreshold: 60   # model indirme/yükleme uzun sürebilir — 5 dk'ya kadar bekler
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            periodSeconds: 5
+      volumes:
+        - { name: data, persistentVolumeClaim: { claimName: lawai-data } }
+        - { name: docs, persistentVolumeClaim: { claimName: lawai-docs } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lawai
+  namespace: lawai
+spec:
+  selector: { app: lawai }
+  ports:
+    - port: 80
+      targetPort: 3000
+  type: ClusterIP   # Dış erişim için Ingress kullanın (04-ingress.yaml) veya type: LoadBalancer yapın
