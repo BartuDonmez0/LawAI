@@ -29,5 +29,9 @@
   "engines": {
     "node": ">=20.0.0"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "overrides": {
+    "adm-zip": "^0.6.1",
+    "qs": "^6.16.1"
+  }
 }
